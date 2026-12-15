@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f2eb">
+    <title>Book Library — Daybook</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f5f2eb;
+        --card: #fffefa;
+        --ink: #292b28;
+        --muted: #898b82;
+        --line: #e9e6dd;
+        --green: #526b56;
+        --green-dark: #3e5542;
+        --accent: #d6a86a;
+        --shadow: 0 16px 48px rgb(52 49 37 / 7%);
+        font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      }
+      * { box-sizing: border-box; }
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(ellipse at 82% 0%, rgb(219 208 178 / 22%), transparent 32rem),
+          var(--paper);
+      }
+      button, input, textarea, select { font: inherit; }
+      button, input, textarea, select { color: inherit; }
+      .app {
+        width: min(1180px, calc(100% - 64px));
+        min-height: calc(100vh - 72px);
+        margin: 36px auto;
+        overflow: hidden;
+        background: var(--card);
+        border: 1px solid rgb(83 80 67 / 8%);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 22px 30px;
+        background: #faf9f4;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        color: inherit;
+        text-decoration: none;
+      }
+      .brand-mark {
+        display: grid;
+        width: 38px;
+        height: 38px;
+        color: white;
+        background: var(--green);
+        border-radius: 13px 13px 13px 5px;
+        place-items: center;
+        font-size: 21px;
+      }
+      .brand-name { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.5px; }
+      .brand-note { margin: 2px 0 0; color: var(--muted); font: 10px/1.4 system-ui, sans-serif; }
+      .top-actions { display: flex; gap: 8px; }
+      .action-button {
+        min-height: 38px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--card);
+        cursor: pointer;
+        font: 600 11px system-ui, sans-serif;
+      }
+      .action-button.primary { color: white; background: var(--green); border-color: var(--green); }
+      .action-button:hover { border-color: #bdc7b7; }
+      .action-button.primary:hover { background: var(--green-dark); }
+
+      .library { padding: 28px; }
+      .library-toolbar {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 22px;
+      }
+      .library-toolbar h1 { margin: 0 0 5px; font-size: 28px; font-weight: 500; }
+      .library-toolbar p { margin: 0; color: var(--muted); font: 11px system-ui, sans-serif; }
+      .search {
+        width: min(300px, 45vw);
+        height: 40px;
+        padding: 0 12px;
+        background: #faf9f4;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        outline: none;
+        font: 12px system-ui, sans-serif;
+      }
+      .search:focus, .field input:focus, .field textarea:focus {
+        border-color: #9baa94;
+        box-shadow: 0 0 0 3px rgb(82 107 86 / 9%);
+      }
+      .book-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .book-card {
+        position: relative;
+        overflow: hidden;
+        background: #faf9f4;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        cursor: pointer;
+      }
+      .book-card:hover { border-color: #bdc7b7; box-shadow: 0 8px 24px rgb(52 49 37 / 7%); }
+      .cover {
+        display: grid;
+        width: 100%;
+        aspect-ratio: 3 / 4;
+        place-items: center;
+        overflow: hidden;
+        color: #6e745f;
+        background: #ebeadd;
+      }
+      .cover img { width: 100%; height: 100%; object-fit: cover; }
+      .cover-fallback { padding: 20px; text-align: center; font-size: 38px; }
+      .book-info { padding: 14px; }
+      .book-title {
+        display: -webkit-box;
+        min-height: 38px;
+        overflow: hidden;
+        font-size: 16px;
+        line-height: 1.2;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+      }
+      .book-author {
+        margin: 6px 0 0;
+        overflow: hidden;
+        color: var(--muted);
+        font: 11px system-ui, sans-serif;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .book-isbn { display: block; margin-top: 9px; color: #aaa99f; font: 9px system-ui, sans-serif; }
+      .empty {
+        grid-column: 1 / -1;
+        padding: 64px 20px;
+        color: var(--muted);
+        border: 1px dashed var(--line);
+        border-radius: 12px;
+        text-align: center;
+        font: 12px/1.8 system-ui, sans-serif;
+      }
+
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgb(41 43 40 / 38%);
+        backdrop-filter: blur(5px);
+      }
+      .modal-backdrop.open { display: flex; }
+      .modal {
+        width: min(760px, 100%);
+        max-height: calc(100vh - 40px);
+        overflow-y: auto;
+        background: var(--card);
+        border-radius: 14px;
+        box-shadow: 0 24px 80px rgb(41 43 40 / 22%);
+      }
+      .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px 22px;
+        border-bottom: 1px solid var(--line);
+      }
+      .modal-header h2 { margin: 0; font-size: 20px; font-weight: 500; }
+      .close-button {
+        width: 34px;
+        height: 34px;
+        background: transparent;
+        border: 0;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 20px;
+      }
+      .close-button:hover { background: #f2f1e9; }
+      .modal-body { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 22px; padding: 22px; }
+      .cover-editor { display: grid; gap: 8px; align-content: start; }
+      .cover-preview {
+        display: grid;
+        width: 190px;
+        aspect-ratio: 3 / 4;
+        place-items: center;
+        overflow: hidden;
+        color: #777a6c;
+        background: #ebeadd;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        font-size: 42px;
+      }
+      .cover-preview img { width: 100%; height: 100%; object-fit: cover; }
+      .cover-options { display: grid; gap: 7px; }
+      .cover-options label, .cover-options button {
+        display: block;
+        min-height: 36px;
+        padding: 9px 10px;
+        text-align: center;
+        background: #faf9f4;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        cursor: pointer;
+        font: 600 10px system-ui, sans-serif;
+      }
+      .cover-options input { display: none; }
+      .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .field { display: grid; gap: 7px; margin-bottom: 12px; }
+      .field.full { grid-column: 1 / -1; }
+      .field label { color: var(--muted); font: 600 9px system-ui, sans-serif; letter-spacing: .11em; text-transform: uppercase; }
+      .field input, .field textarea {
+        width: 100%;
+        min-height: 42px;
+        padding: 10px 11px;
+        background: #faf9f4;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        outline: none;
+        font: 12px system-ui, sans-serif;
+      }
+      .field textarea { min-height: 86px; resize: vertical; }
+      .lookup-row { display: flex; gap: 8px; }
+      .lookup-row input { flex: 1; min-width: 0; }
+      .lookup-row button { min-width: 78px; }
+      .scanner {
+        display: none;
+        grid-column: 1 / -1;
+        position: relative;
+        overflow: hidden;
+        aspect-ratio: 16 / 9;
+        background: #20231f;
+        border-radius: 10px;
+      }
+      .scanner.open { display: block; }
+      .scanner video { width: 100%; height: 100%; object-fit: cover; }
+      .scanner-status {
+        position: absolute;
+        right: 10px;
+        bottom: 10px;
+        left: 10px;
+        padding: 8px;
+        color: white;
+        background: rgb(32 35 31 / 78%);
+        border-radius: 7px;
+        text-align: center;
+        font: 10px system-ui, sans-serif;
+      }
+      .modal-footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 16px 22px;
+        border-top: 1px solid var(--line);
+      }
+      .danger { color: #a85c50; border-color: #eadbd5; }
+      .hidden { display: none !important; }
+      @media (max-width: 760px) {
+        .app { width: calc(100% - 32px); margin: 16px auto; }
+        .topbar { align-items: flex-start; padding: 16px; }
+        .brand-note { display: none; }
+        .top-actions { flex-wrap: wrap; justify-content: flex-end; }
+        .library { padding: 16px; }
+        .library-toolbar { align-items: stretch; flex-direction: column; }
+        .search { width: 100%; }
+        .book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .modal-body { grid-template-columns: 1fr; }
+        .cover-editor { grid-template-columns: 130px 1fr; }
+        .cover-preview { width: 130px; }
+      }
+      @media (max-width: 430px) {
+        .field-grid { grid-template-columns: 1fr; }
+        .field.full { grid-column: auto; }
+        .topbar { flex-direction: column; }
+        .top-actions { width: 100%; }
+        .top-actions .action-button { flex: 1; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <a class="brand" href="index.html" aria-label="Back to Daybook">
+          <span class="brand-mark" aria-hidden="true">✳</span>
+          <span>
+            <span class="brand-name">Daybook</span>
+            <span class="brand-note">a little space for your thoughts</span>
+          </span>
+        </a>
+        <div class="top-actions">
+          <button class="action-button" id="scanButton" type="button">Scan barcode</button>
+          <button class="action-button primary" id="addButton" type="button">＋ Add book</button>
+        </div>
+      </header>
+
+      <main class="library">
+        <div class="library-toolbar">
+          <div>
+            <h1>My Library</h1>
+            <p id="bookCount">0 books</p>
+          </div>
+          <input class="search" id="librarySearch" type="search" placeholder="Search title or author" aria-label="Search library">
+        </div>
+        <section class="book-grid" id="bookGrid" aria-label="Your books"></section>
+      </main>
+    </div>
+
+    <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal">
+        <div class="modal-header">
+          <h2 id="modalTitle">Add a book</h2>
+          <button class="close-button" id="closeModal" type="button" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="scanner" id="scanner">
+            <video id="scannerVideo" autoplay muted playsinline></video>
+            <div class="scanner-status" id="scannerStatus">Starting camera…</div>
+          </div>
+
+          <div class="cover-editor">
+            <div class="cover-preview" id="coverPreview">▣</div>
+            <div class="cover-options">
+              <label for="coverFile">Take or choose photo</label>
+              <input id="coverFile" type="file" accept="image/*" capture="environment">
+            </div>
+          </div>
+
+          <div>
+            <div class="field full">
+              <label for="isbn">ISBN or barcode</label>
+              <div class="lookup-row">
+                <input id="isbn" type="text" inputmode="numeric" placeholder="Scan or enter ISBN">
+                <button class="action-button" id="lookupButton" type="button">Look up</button>
+              </div>
+            </div>
+            <div class="field-grid">
+              <div class="field">
+                <label for="title">Title</label>
+                <input id="title" type="text" placeholder="Book title">
+              </div>
+              <div class="field">
+                <label for="author">Author</label>
+                <input id="author" type="text" placeholder="Author name">
+              </div>
+            </div>
+            <div class="field full">
+              <label for="coverUrl">Cover from the internet</label>
+              <input id="coverUrl" type="url" placeholder="https://example.com/cover.jpg">
+            </div>
+            <div class="field full">
+              <label for="notes">Notes</label>
+              <textarea id="notes" placeholder="Edition, shelf, or anything you want to remember"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="action-button danger hidden" id="deleteButton" type="button">Delete</button>
+          <span></span>
+          <button class="action-button primary" id="saveButton" type="button">Save book</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        const STORAGE_KEY = "daybook.library.v1";
+        const grid = document.getElementById("bookGrid");
+        const search = document.getElementById("librarySearch");
+        const count = document.getElementById("bookCount");
+        const backdrop = document.getElementById("modalBackdrop");
+        const scanner = document.getElementById("scanner");
+        const video = document.getElementById("scannerVideo");
+        const scannerStatus = document.getElementById("scannerStatus");
+        const fields = {
+          isbn: document.getElementById("isbn"),
+          title: document.getElementById("title"),
+          author: document.getElementById("author"),
+          coverUrl: document.getElementById("coverUrl"),
+          notes: document.getElementById("notes")
+        };
+        let books = loadBooks();
+        let editingId = null;
+        let coverData = "";
+        let stream = null;
+        let scanTimer = null;
+        let barcodeDetector = null;
+
+        function loadBooks() {
+          try {
+            const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+            return Array.isArray(value) ? value : [];
+          } catch {
+            return [];
+          }
+        }
+
+        function saveBooks() {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+        }
+
+        function escapeHtml(value) {
+          const span = document.createElement("span");
+          span.textContent = value || "";
+          return span.innerHTML;
+        }
+
+        function render() {
+          const query = search.value.trim().toLowerCase();
+          const visible = books.filter(book =>
+            [book.title, book.author, book.isbn].some(value =>
+              (value || "").toLowerCase().includes(query)
+            )
+          );
+          count.textContent = `${books.length} ${books.length === 1 ? "book" : "books"}${query ? ` · ${visible.length} shown` : ""}`;
+          grid.replaceChildren();
+
+          if (!visible.length) {
+            const empty = document.createElement("div");
+            empty.className = "empty";
+            empty.innerHTML = query
+              ? "No books match this search."
+              : "Your shelves are ready.<br>Add a book manually or scan an ISBN barcode.";
+            grid.append(empty);
+            return;
+          }
+
+          visible.forEach(book => {
+            const card = document.createElement("article");
+            card.className = "book-card";
+            card.tabIndex = 0;
+            card.setAttribute("role", "button");
+            card.setAttribute("aria-label", `Edit ${book.title}`);
+
+            const cover = document.createElement("div");
+            cover.className = "cover";
+            if (book.coverData || book.coverUrl) {
+              const image = document.createElement("img");
+              image.src = book.coverData || book.coverUrl;
+              image.alt = `${book.title} cover`;
+              image.onerror = () => {
+                image.remove();
+                cover.innerHTML = '<span class="cover-fallback">▣</span>';
+              };
+              cover.append(image);
+            } else {
+              cover.innerHTML = '<span class="cover-fallback">▣</span>';
+            }
+
+            const info = document.createElement("div");
+            info.className = "book-info";
+            info.innerHTML = `
+              <div class="book-title">${escapeHtml(book.title)}</div>
+              <p class="book-author">${escapeHtml(book.author || "Unknown author")}</p>
+              ${book.isbn ? `<span class="book-isbn">ISBN ${escapeHtml(book.isbn)}</span>` : ""}
+            `;
+            card.append(cover, info);
+            card.addEventListener("click", () => openModal(book.id));
+            card.addEventListener("keydown", event => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                openModal(book.id);
+              }
+            });
+            grid.append(card);
+          });
+        }
+
+        function openModal(id = null) {
+          editingId = id;
+          const book = id ? books.find(item => item.id === id) : null;
+          document.getElementById("modalTitle").textContent = book ? "Edit book" : "Add a book";
+          document.getElementById("deleteButton").classList.toggle("hidden", !book);
+          fields.isbn.value = book?.isbn || "";
+          fields.title.value = book?.title || "";
+          fields.author.value = book?.author || "";
+          fields.coverUrl.value = book?.coverUrl || "";
+          fields.notes.value = book?.notes || "";
+          coverData = book?.coverData || "";
+          updateCoverPreview();
+          backdrop.classList.add("open");
+          setTimeout(() => fields.title.focus(), 50);
+        }
+
+        function closeModal() {
+          stopScanner();
+          backdrop.classList.remove("open");
+          editingId = null;
+          coverData = "";
+        }
+
+        function updateCoverPreview() {
+          const preview = document.getElementById("coverPreview");
+          const source = coverData || fields.coverUrl.value.trim();
+          preview.replaceChildren();
+          if (source) {
+            const image = document.createElement("img");
+            image.src = source;
+            image.alt = "Selected book cover";
+            image.onerror = () => {
+              preview.textContent = "▣";
+            };
+            preview.append(image);
+          } else {
+            preview.textContent = "▣";
+          }
+        }
+
+        function saveBook() {
+          const title = fields.title.value.trim();
+          if (!title) {
+            fields.title.focus();
+            fields.title.setCustomValidity("Please enter a title.");
+            fields.title.reportValidity();
+            fields.title.setCustomValidity("");
+            return;
+          }
+          const data = {
+            id: editingId || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+            isbn: fields.isbn.value.trim(),
+            title,
+            author: fields.author.value.trim(),
+            coverUrl: fields.coverUrl.value.trim(),
+            coverData,
+            notes: fields.notes.value.trim(),
+            updatedAt: Date.now()
+          };
+          if (editingId) {
+            books = books.map(book => book.id === editingId ? data : book);
+          } else {
+            books.unshift(data);
+          }
+          saveBooks();
+          render();
+          closeModal();
+        }
+
+        function deleteBook() {
+          if (!editingId) return;
+          books = books.filter(book => book.id !== editingId);
+          saveBooks();
+          render();
+          closeModal();
+        }
+
+        async function lookupISBN(isbnOverride) {
+          const isbn = (isbnOverride || fields.isbn.value).replace(/[^0-9Xx]/g, "");
+          if (!isbn) {
+            fields.isbn.focus();
+            return;
+          }
+          fields.isbn.value = isbn;
+          const button = document.getElementById("lookupButton");
+          button.textContent = "Looking…";
+          button.disabled = true;
+          try {
+            const response = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${encodeURIComponent(isbn)}&jscmd=data&format=json`);
+            if (!response.ok) throw new Error("Lookup failed");
+            const data = await response.json();
+            const book = data[`ISBN:${isbn}`];
+            if (!book) throw new Error("No match");
+            if (!fields.title.value.trim()) fields.title.value = book.title || "";
+            if (!fields.author.value.trim()) {
+              fields.author.value = (book.authors || []).map(author => author.name).join(", ");
+            }
+            if (!fields.coverUrl.value.trim()) {
+              fields.coverUrl.value = book.cover?.large || book.cover?.medium || book.cover?.small || "";
+              updateCoverPreview();
+            }
+            button.textContent = "Found";
+          } catch {
+            button.textContent = "Try manual";
+          } finally {
+            setTimeout(() => {
+              button.textContent = "Look up";
+              button.disabled = false;
+            }, 1400);
+          }
+        }
+
+        async function startScanner() {
+          if (!("mediaDevices" in navigator) || !navigator.mediaDevices.getUserMedia) {
+            scannerStatus.textContent = "Camera scanning is not supported here. Enter the ISBN manually.";
+            openModal(editingId);
+            scanner.classList.add("open");
+            return;
+          }
+          if (!("BarcodeDetector" in window)) {
+            openModal(editingId);
+            scanner.classList.add("open");
+            scannerStatus.textContent = "Barcode scanning needs Chrome or Edge. Enter the ISBN manually.";
+            return;
+          }
+
+          openModal(editingId);
+          scanner.classList.add("open");
+          try {
+            barcodeDetector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "qr_code"] });
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: { ideal: "environment" } },
+              audio: false
+            });
+            video.srcObject = stream;
+            scannerStatus.textContent = "Point the camera at the ISBN barcode";
+            scanTimer = setInterval(scanFrame, 180);
+          } catch {
+            scannerStatus.textContent = "Camera access was unavailable. Enter the ISBN manually.";
+          }
+        }
+
+        async function scanFrame() {
+          if (!barcodeDetector || video.readyState < 2) return;
+          try {
+            const codes = await barcodeDetector.detect(video);
+            const code = codes.find(item => item.rawValue);
+            if (!code) return;
+            fields.isbn.value = code.rawValue;
+            scannerStatus.textContent = `Found ${code.rawValue}`;
+            stopScanner();
+            lookupISBN(code.rawValue);
+          } catch {}
+        }
+
+        function stopScanner() {
+          if (scanTimer) {
+            clearInterval(scanTimer);
+            scanTimer = null;
+          }
+          if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            stream = null;
+          }
+          if (video.srcObject) video.srcObject = null;
+          scanner.classList.remove("open");
+        }
+
+        document.getElementById("addButton").addEventListener("click", () => openModal());
+        document.getElementById("scanButton").addEventListener("click", startScanner);
+        document.getElementById("closeModal").addEventListener("click", closeModal);
+        document.getElementById("deleteButton").addEventListener("click", deleteBook);
+        document.getElementById("saveButton").addEventListener("click", saveBook);
+        document.getElementById("lookupButton").addEventListener("click", () => lookupISBN());
+        search.addEventListener("input", render);
+        backdrop.addEventListener("click", event => {
+          if (event.target === backdrop) closeModal();
+        });
+        document.addEventListener("keydown", event => {
+          if (event.key === "Escape" && backdrop.classList.contains("open")) closeModal();
+        });
+        fields.coverUrl.addEventListener("input", () => {
+          if (!coverData) updateCoverPreview();
+        });
+        document.getElementById("coverFile").addEventListener("change", event => {
+          const file = event.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const image = new Image();
+            image.onload = () => {
+              const maxSize = 700;
+              const scale = Math.min(1, maxSize / Math.max(image.width, image.height));
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.round(image.width * scale);
+              canvas.height = Math.round(image.height * scale);
+              canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+              coverData = canvas.toDataURL("image/jpeg", 0.82);
+              updateCoverPreview();
+            };
+            image.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>

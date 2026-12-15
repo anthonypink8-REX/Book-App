@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f2eb">
+    <title>Daily Planner — Daybook</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f5f2eb;
+        --card: #fffefa;
+        --ink: #292b28;
+        --muted: #898b82;
+        --line: #e9e6dd;
+        --green: #526b56;
+        --green-dark: #3e5542;
+        --accent: #d6a86a;
+        --shadow: 0 16px 48px rgb(52 49 37 / 7%);
+        font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      }
+      * { box-sizing: border-box; }
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(ellipse at 82% 0%, rgb(219 208 178 / 22%), transparent 32rem),
+          var(--paper);
+      }
+      button, input, textarea { font: inherit; }
+      button { color: inherit; }
+      .app {
+        width: min(1180px, calc(100% - 64px));
+        min-height: calc(100vh - 72px);
+        margin: 36px auto;
+        overflow: hidden;
+        background: var(--card);
+        border: 1px solid rgb(83 80 67 / 8%);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 22px 30px;
+        background: #faf9f4;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        color: inherit;
+        text-decoration: none;
+      }
+      .brand-mark {
+        display: grid;
+        width: 38px;
+        height: 38px;
+        color: white;
+        background: var(--green);
+        border-radius: 13px 13px 13px 5px;
+        place-items: center;
+        font-size: 21px;
+      }
+      .brand-name { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.5px; }
+      .brand-note { margin: 2px 0 0; color: var(--muted); font: 10px/1.4 system-ui, sans-serif; }
+      .date-nav { display: flex; align-items: center; gap: 7px; }
+      .date-nav button {
+        width: 34px;
+        height: 34px;
+        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .date-nav button:hover { background: #f2f1e9; }
+      .date-title {
+        min-width: 176px;
+        text-align: center;
+        font: 600 12px system-ui, sans-serif;
+      }
+      .planner {
+        display: grid;
+        grid-template-columns: minmax(230px, .72fr) minmax(320px, 1.28fr);
+        gap: 18px;
+        padding: 28px;
+      }
+      .panel {
+        padding: 24px;
+        background: #fffefa;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      .panel-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+      .panel-heading h2 {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 500;
+      }
+      .panel-heading span {
+        color: var(--muted);
+        font: 10px system-ui, sans-serif;
+      }
+      .field-label {
+        display: block;
+        margin: 18px 0 8px;
+        color: var(--muted);
+        font: 600 9px system-ui, sans-serif;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+      }
+      .intent {
+        width: 100%;
+        min-height: 88px;
+        resize: vertical;
+        padding: 13px;
+        color: var(--ink);
+        background: #faf9f4;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        outline: none;
+        font: 13px/1.7 system-ui, sans-serif;
+      }
+      .intent:focus, .task-input:focus, .task-row input:focus, .notes:focus {
+        border-color: #9baa94;
+        box-shadow: 0 0 0 3px rgb(82 107 86 / 9%);
+      }
+      .task-list { display: grid; gap: 8px; }
+      .task-row {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr) 28px;
+        align-items: center;
+        gap: 7px;
+      }
+      .task-check {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--green);
+        cursor: pointer;
+      }
+      .task-row input[type="text"], .task-input {
+        width: 100%;
+        height: 40px;
+        padding: 0 10px;
+        color: var(--ink);
+        background: #fffefa;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        outline: none;
+        font: 12px system-ui, sans-serif;
+      }
+      .task-row.done input[type="text"] {
+        color: var(--muted);
+        text-decoration: line-through;
+      }
+      .remove-task {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        color: var(--muted);
+        background: transparent;
+        border: 0;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 17px;
+      }
+      .remove-task:hover { color: #a3584d; background: #f4eee8; }
+      .add-task {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        width: 100%;
+        margin-top: 8px;
+        padding: 9px 2px;
+        color: var(--green);
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+        font: 600 11px system-ui, sans-serif;
+      }
+      .notes {
+        width: 100%;
+        min-height: 164px;
+        resize: vertical;
+        padding: 13px;
+        color: var(--ink);
+        background: #fffefa;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        outline: none;
+        font: 12px/1.8 system-ui, sans-serif;
+      }
+      .saved-status {
+        color: var(--muted);
+        font: 10px system-ui, sans-serif;
+      }
+      .saved-status::before {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        margin-right: 6px;
+        background: #91a888;
+        border-radius: 50%;
+        content: "";
+      }
+      @media (max-width: 760px) {
+        .app { width: calc(100% - 32px); margin: 16px auto; }
+        .topbar { align-items: flex-start; gap: 14px; }
+        .brand-note { display: none; }
+        .date-title { min-width: 132px; }
+        .planner { grid-template-columns: 1fr; padding: 16px; }
+      }
+      @media (max-width: 480px) {
+        .topbar { padding: 16px; }
+        .brand-name { display: none; }
+        .date-nav button { width: 30px; height: 30px; }
+        .date-title { min-width: 118px; }
+        .panel { padding: 18px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { transition-duration: .01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <a class="brand" href="index.html" aria-label="Back to Daybook home">
+          <span class="brand-mark" aria-hidden="true">✳</span>
+          <span>
+            <span class="brand-name">Daybook</span>
+            <span class="brand-note">daily planner</span>
+          </span>
+        </a>
+        <div class="date-nav">
+          <button type="button" id="previous-day" aria-label="Previous day">←</button>
+          <span class="date-title" id="date-title"></span>
+          <button type="button" id="next-day" aria-label="Next day">→</button>
+        </div>
+      </header>
+
+      <main class="planner">
+        <section class="panel" aria-labelledby="plan-heading">
+          <div class="panel-heading">
+            <h2 id="plan-heading">Today</h2>
+            <span class="saved-status" id="saved-status">Saved</span>
+          </div>
+
+          <label class="field-label" for="intention">Intention</label>
+          <textarea class="intent" id="intention" placeholder="What would make today feel meaningful?"></textarea>
+
+          <label class="field-label">Top priorities</label>
+          <div class="task-list" id="task-list"></div>
+          <button class="add-task" type="button" id="add-task"><span aria-hidden="true">＋</span> Add a priority</button>
+        </section>
+
+        <section class="panel" aria-labelledby="notes-heading">
+          <div class="panel-heading">
+            <h2 id="notes-heading">Notes & reminders</h2>
+            <span>For the things that come up</span>
+          </div>
+          <textarea class="notes" id="notes" placeholder="A reminder, a small idea, something to remember later…"></textarea>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      (() => {
+        const taskList = document.getElementById("task-list");
+        const intention = document.getElementById("intention");
+        const notes = document.getElementById("notes");
+        const dateTitle = document.getElementById("date-title");
+        const savedStatus = document.getElementById("saved-status");
+        let selectedDate = new Date();
+        let saveTimer;
+
+        const dateKey = () => {
+          const year = selectedDate.getFullYear();
+          const month = String(selectedDate.getMonth() + 1).padStart(2, "0");
+          const day = String(selectedDate.getDate()).padStart(2, "0");
+          return `${year}-${month}-${day}`;
+        };
+
+        const storageKey = () => `daybook-planner-${dateKey()}`;
+
+        function updateDate() {
+          dateTitle.textContent = selectedDate.toLocaleDateString(undefined, {
+            weekday: "short",
+            month: "long",
+            day: "numeric"
+          });
+          loadPlanner();
+        }
+
+        function getState() {
+          try {
+            const saved = JSON.parse(localStorage.getItem(storageKey()));
+            if (saved && typeof saved === "object") {
+              return {
+                intention: typeof saved.intention === "string" ? saved.intention : "",
+                notes: typeof saved.notes === "string" ? saved.notes : "",
+                tasks: Array.isArray(saved.tasks) ? saved.tasks.slice(0, 8) : []
+              };
+            }
+          } catch {
+            // Start with an empty planner if saved data cannot be read.
+          }
+          return { intention: "", notes: "", tasks: [] };
+        }
+
+        function saveState() {
+          clearTimeout(saveTimer);
+          const tasks = [...taskList.querySelectorAll(".task-row")].map(row => ({
+            text: row.querySelector("input[type='text']").value,
+            done: row.querySelector("input[type='checkbox']").checked
+          })).filter(task => task.text || task.done);
+          const state = { intention: intention.value, notes: notes.value, tasks };
+          localStorage.setItem(storageKey(), JSON.stringify(state));
+          savedStatus.textContent = "Saved";
+          saveTimer = setTimeout(() => {}, 300);
+        }
+
+        function markUnsaved() {
+          savedStatus.textContent = "Saving…";
+          clearTimeout(saveTimer);
+          saveTimer = setTimeout(saveState, 350);
+        }
+
+        function createTask(task = { text: "", done: false }) {
+          const row = document.createElement("div");
+          row.className = `task-row${task.done ? " done" : ""}`;
+
+          const check = document.createElement("input");
+          check.className = "task-check";
+          check.type = "checkbox";
+          check.checked = Boolean(task.done);
+          check.setAttribute("aria-label", "Mark priority complete");
+          check.addEventListener("change", () => {
+            row.classList.toggle("done", check.checked);
+            markUnsaved();
+          });
+
+          const text = document.createElement("input");
+          text.type = "text";
+          text.value = task.text;
+          text.placeholder = "A priority for today";
+          text.addEventListener("input", markUnsaved);
+
+          const remove = document.createElement("button");
+          remove.className = "remove-task";
+          remove.type = "button";
+          remove.setAttribute("aria-label", "Remove priority");
+          remove.textContent = "×";
+          remove.addEventListener("click", () => {
+            row.remove();
+            markUnsaved();
+          });
+
+          row.append(check, text, remove);
+          taskList.append(row);
+        }
+
+        function loadPlanner() {
+          const state = getState();
+          intention.value = state.intention || "";
+          notes.value = state.notes || "";
+          taskList.replaceChildren();
+          const tasks = state.tasks.length ? state.tasks : [{ text: "", done: false }, { text: "", done: false }, { text: "", done: false }];
+          tasks.forEach(createTask);
+          if (tasks.length < 3) {
+            while (taskList.children.length < 3) createTask();
+          }
+          savedStatus.textContent = "Saved";
+        }
+
+        intention.addEventListener("input", markUnsaved);
+        notes.addEventListener("input", markUnsaved);
+        document.getElementById("add-task").addEventListener("click", () => {
+          if (taskList.children.length >= 8) return;
+          createTask();
+          taskList.lastElementChild.querySelector("input[type='text']").focus();
+          markUnsaved();
+        });
+        document.getElementById("previous-day").addEventListener("click", () => {
+          saveState();
+          selectedDate.setDate(selectedDate.getDate() - 1);
+          updateDate();
+        });
+        document.getElementById("next-day").addEventListener("click", () => {
+          saveState();
+          selectedDate.setDate(selectedDate.getDate() + 1);
+          updateDate();
+        });
+
+        updateDate();
+      })();
+    </script>
+  </body>
+</html>

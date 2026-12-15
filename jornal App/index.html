@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f2eb">
+    <meta name="description" content="A calm home for your personal spaces and little projects.">
+    <title>Daybook — your little corner</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f5f2eb;
+        --card: #fffefa;
+        --ink: #292b28;
+        --muted: #898b82;
+        --line: #e9e6dd;
+        --green: #526b56;
+        --green-dark: #3e5542;
+        --accent: #d6a86a;
+        --shadow: 0 16px 48px rgb(52 49 37 / 7%);
+        font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(ellipse at 82% 0%, rgb(219 208 178 / 22%), transparent 32rem),
+          var(--paper);
+      }
+
+      .site-shell {
+        width: min(1120px, calc(100% - 48px));
+        margin: 0 auto;
+        padding: 34px 0 28px;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        padding: 0 4px 24px;
+        border-bottom: 1px solid rgb(83 80 67 / 12%);
+      }
+      .brand { display: flex; align-items: center; gap: 11px; }
+      .brand-mark {
+        display: grid;
+        width: 38px;
+        height: 38px;
+        color: white;
+        background: var(--green);
+        border-radius: 13px 13px 13px 5px;
+        place-items: center;
+        font-size: 21px;
+      }
+      .brand-name { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.5px; }
+      .brand-note { margin: 2px 0 0; color: var(--muted); font: 11px/1.4 system-ui, sans-serif; }
+      .topbar-note { color: var(--muted); font: 11px system-ui, sans-serif; }
+
+      main { padding: clamp(42px, 8vw, 82px) 4px 0; }
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 17px;
+        color: var(--green);
+        font: 600 10px system-ui, sans-serif;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+      }
+      .eyebrow::before { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; content: ""; }
+      h1 {
+        max-width: 700px;
+        margin: 0;
+        font-size: clamp(38px, 6vw, 66px);
+        font-weight: 500;
+        letter-spacing: -2px;
+        line-height: 1.08;
+      }
+      .intro {
+        max-width: 510px;
+        margin: 19px 0 0;
+        color: #77786f;
+        font: 14px/1.8 system-ui, sans-serif;
+      }
+
+      .section-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        margin: clamp(46px, 8vw, 76px) 0 17px;
+      }
+      .section-heading h2 { margin: 0; font-size: 20px; font-weight: 500; }
+      .section-heading span { color: var(--muted); font: 11px system-ui, sans-serif; }
+      .module-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+      .module-card {
+        position: relative;
+        display: flex;
+        min-height: 214px;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 22px;
+        overflow: hidden;
+        color: inherit;
+        background: var(--card);
+        border: 1px solid rgb(83 80 67 / 8%);
+        border-radius: 13px;
+        box-shadow: 0 7px 24px rgb(52 49 37 / 3%);
+        text-decoration: none;
+        transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+      }
+      a.module-card:hover {
+        border-color: rgb(82 107 86 / 30%);
+        box-shadow: var(--shadow);
+        transform: translateY(-3px);
+      }
+      a.module-card:focus-visible { outline: 3px solid rgb(82 107 86 / 42%); outline-offset: 3px; }
+      .module-top { display: flex; width: 100%; justify-content: space-between; align-items: center; }
+      .module-icon {
+        display: grid;
+        width: 44px;
+        height: 44px;
+        color: var(--green);
+        background: #edf0e9;
+        border-radius: 12px;
+        place-items: center;
+        font-size: 22px;
+      }
+      .module-tag {
+        padding: 6px 9px;
+        color: #797b71;
+        background: #f3f1ea;
+        border-radius: 20px;
+        font: 10px system-ui, sans-serif;
+      }
+      .module-title { margin: 23px 0 7px; font-size: 20px; font-weight: 500; }
+      .module-description { max-width: 260px; margin: 0; color: var(--muted); font: 12px/1.7 system-ui, sans-serif; }
+      .module-action {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: auto;
+        padding-top: 20px;
+        color: var(--green);
+        font: 600 11px system-ui, sans-serif;
+      }
+      .module-action span { font-size: 15px; transition: transform .18s ease; }
+      a.module-card:hover .module-action span { transform: translateX(3px); }
+      .module-card.upcoming { background: rgb(255 254 250 / 55%); border-style: dashed; box-shadow: none; }
+      .module-card.upcoming .module-icon { color: #9c8c6f; background: #f2efe7; }
+      .module-card.upcoming .module-action { color: #9b927f; }
+
+      .bottom-note {
+        display: flex;
+        justify-content: space-between;
+        gap: 18px;
+        margin-top: 44px;
+        padding: 17px 4px 0;
+        color: var(--muted);
+        border-top: 1px solid rgb(83 80 67 / 12%);
+        font: 10px/1.6 system-ui, sans-serif;
+      }
+      @media (max-width: 760px) {
+        .module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 520px) {
+        .site-shell { width: calc(100% - 32px); padding-top: 20px; }
+        .topbar { padding-bottom: 18px; }
+        .topbar-note { display: none; }
+        .module-grid { grid-template-columns: 1fr; gap: 12px; }
+        .module-card { min-height: 190px; }
+        .bottom-note { flex-direction: column; gap: 3px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="site-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">✳</div>
+          <div>
+            <p class="brand-name">My Space</p>
+            <p class="brand-note">a little space for me and my thoughts</p>
+          </div>
+        </div>
+        <span class="topbar-note">Your personal corner of the web</span>
+      </header>
+
+      <main>
+        <p class="eyebrow">A place to begin</p>
+        <h1>A little room for all the things you do.</h1>
+        <p class="intro">Choose a space to settle into. Your home is just getting started, and there’s room to grow whenever you’re ready.</p>
+
+        <section aria-labelledby="spaces-heading">
+          <div class="section-heading">
+            <h2 id="spaces-heading">Your spaces</h2>
+            <span>Pick up where you like</span>
+          </div>
+          <div class="module-grid" id="module-grid"></div>
+        </section>
+      </main>
+
+      <footer class="bottom-note">
+        <span>Made for the little moments worth keeping.</span>
+        <span>More spaces can find a home here, too.</span>
+      </footer>
+    </div>
+    <script>
+      (() => {
+        const modules = [
+          {
+            title: "Journal",
+            description: "Write down a passing thought, save a moment, or return to an older entry.",
+            icon: "✎",
+            tag: "Your writing space",
+            action: "Open journal",
+            href: "journal.html"
+          },
+          {
+            title: "Daily Planner",
+            description: "Shape the day with a clear focus, a gentle schedule, and room for what comes up.",
+            icon: "✓",
+            tag: "Plan your day",
+            action: "Open planner",
+            href: "planner.html"
+          },
+          {
+            title: "Book Library",
+            description: "Keep track of the books you own, add covers, and scan ISBN barcodes to catalogue them.",
+            icon: "▣",
+            tag: "Your collection",
+            action: "Open library",
+            href: "library.html"
+          }
+        ];
+        const grid = document.getElementById("module-grid");
+
+        for (const module of modules) {
+          const card = document.createElement(module.href ? "a" : "article");
+          card.className = `module-card${module.href ? "" : " upcoming"}`;
+          if (module.href) card.href = module.href;
+
+          const top = document.createElement("div");
+          top.className = "module-top";
+          const icon = document.createElement("span");
+          icon.className = "module-icon";
+          icon.setAttribute("aria-hidden", "true");
+          icon.textContent = module.icon;
+          const tag = document.createElement("span");
+          tag.className = "module-tag";
+          tag.textContent = module.tag;
+          top.append(icon, tag);
+
+          const title = document.createElement("h3");
+          title.className = "module-title";
+          title.textContent = module.title;
+          const description = document.createElement("p");
+          description.className = "module-description";
+          description.textContent = module.description;
+          const action = document.createElement("span");
+          action.className = "module-action";
+          action.textContent = module.action;
+          if (module.href) {
+            const arrow = document.createElement("span");
+            arrow.setAttribute("aria-hidden", "true");
+            arrow.textContent = "→";
+            action.append(arrow);
+          }
+
+          card.append(top, title, description, action);
+          grid.append(card);
+        }
+      })();
+    </script>
+  </body>
+</html>

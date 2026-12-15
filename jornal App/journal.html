@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f2eb">
+    <title>Journal — Daybook</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f5f2eb;
+        --card: #fffefa;
+        --ink: #292b28;
+        --muted: #898b82;
+        --line: #e9e6dd;
+        --green: #526b56;
+        --green-dark: #3e5542;
+        --accent: #d6a86a;
+        --shadow: 0 16px 48px rgb(52 49 37 / 7%);
+        font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(ellipse at 82% 0%, rgb(219 208 178 / 22%), transparent 32rem),
+          var(--paper);
+      }
+
+      button, input, textarea { font: inherit; }
+      button { color: inherit; }
+
+      .app {
+        display: grid;
+        grid-template-columns: 300px minmax(0, 1fr);
+        width: min(1180px, calc(100% - 64px));
+        min-height: calc(100vh - 72px);
+        margin: 36px auto;
+        overflow: hidden;
+        background: var(--card);
+        border: 1px solid rgb(83 80 67 / 8%);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+      }
+
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        padding: 34px 22px 24px;
+        background: #faf9f4;
+        border-right: 1px solid var(--line);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 0 34px 4px;
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 38px;
+        height: 38px;
+        color: white;
+        background: var(--green);
+        border-radius: 13px 13px 13px 5px;
+        place-items: center;
+        font-size: 21px;
+      }
+
+      .brand-name { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -.5px; }
+      .brand-note { margin: 2px 0 0; color: var(--muted); font: 11px/1.4 system-ui, sans-serif; letter-spacing: .04em; }
+
+      .new-entry {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        width: 100%;
+        min-height: 46px;
+        color: white;
+        background: var(--green);
+        border: 0;
+        border-radius: 9px;
+        cursor: pointer;
+        font: 600 13px system-ui, sans-serif;
+        transition: background .18s ease, transform .18s ease;
+      }
+      .new-entry:hover { background: var(--green-dark); transform: translateY(-1px); }
+      .new-entry span { font-size: 19px; font-weight: 400; }
+
+      .entries-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 30px 2px 12px;
+        color: var(--muted);
+        font: 600 10px system-ui, sans-serif;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+      }
+
+      .entry-count { font-weight: 400; letter-spacing: 0; }
+
+      .search-wrap { position: relative; margin-bottom: 12px; }
+      .search-icon {
+        position: absolute;
+        top: 50%;
+        left: 12px;
+        color: #a4a49b;
+        transform: translateY(-50%);
+        font: 16px system-ui, sans-serif;
+        pointer-events: none;
+      }
+      .search {
+        width: 100%;
+        height: 38px;
+        padding: 0 12px 0 35px;
+        color: var(--ink);
+        background: #fffefa;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        outline: none;
+        font: 12px system-ui, sans-serif;
+      }
+      .search:focus { border-color: #9baa94; box-shadow: 0 0 0 3px rgb(82 107 86 / 9%); }
+
+      .entry-list { display: flex; flex: 1; flex-direction: column; gap: 5px; overflow-y: auto; }
+      .entry-item {
+        width: 100%;
+        padding: 12px 12px 11px;
+        text-align: left;
+        background: transparent;
+        border: 0;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .entry-item:hover { background: #f2f1e9; }
+      .entry-item.active { background: #e9eee6; }
+      .entry-item-title {
+        display: block;
+        overflow: hidden;
+        color: #363832;
+        font-size: 14px;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .entry-item.active .entry-item-title { color: var(--green-dark); }
+      .entry-item-date {
+        display: block;
+        margin-top: 5px;
+        color: var(--muted);
+        font: 10px system-ui, sans-serif;
+      }
+      .list-empty {
+        padding: 18px 10px;
+        color: var(--muted);
+        font: 12px/1.6 system-ui, sans-serif;
+        text-align: center;
+      }
+
+      .sidebar-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 18px;
+        padding: 14px 2px 0;
+        color: var(--muted);
+        border-top: 1px solid var(--line);
+        font: 10px system-ui, sans-serif;
+      }
+      .privacy { display: flex; align-items: center; gap: 6px; }
+      .privacy-dot { width: 6px; height: 6px; background: #8ca17f; border-radius: 50%; }
+
+      .main {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        padding: 42px clamp(28px, 7vw, 88px) 28px;
+      }
+
+      .topline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 22px;
+        color: var(--muted);
+        font: 11px system-ui, sans-serif;
+      }
+      .today-label { display: flex; align-items: center; gap: 7px; }
+      .today-label::before { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; content: ""; }
+      .saved-status { display: inline-flex; align-items: center; gap: 6px; }
+      .saved-status::before { width: 6px; height: 6px; background: #91a888; border-radius: 50%; content: ""; }
+      .saved-status.unsaved::before { background: var(--accent); }
+      .saved-status.error::before { background: #bd5e50; }
+
+      .editor {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        padding-top: clamp(46px, 9vh, 86px);
+      }
+      .date-input {
+        width: fit-content;
+        max-width: 100%;
+        padding: 0;
+        color: var(--green);
+        background: transparent;
+        border: 0;
+        outline: 0;
+        font: 12px system-ui, sans-serif;
+        letter-spacing: .04em;
+      }
+      .date-input:focus { box-shadow: 0 1px 0 var(--green); }
+      .title-input {
+        width: 100%;
+        margin: 17px 0 18px;
+        padding: 0;
+        color: var(--ink);
+        background: transparent;
+        border: 0;
+        outline: 0;
+        font-size: clamp(32px, 4vw, 48px);
+        font-weight: 500;
+        letter-spacing: -1.6px;
+        line-height: 1.15;
+      }
+      .title-input::placeholder { color: #c8c6bc; }
+      .divider { width: 44px; height: 2px; margin: 4px 0 26px; background: var(--accent); }
+      .body-input {
+        flex: 1;
+        width: 100%;
+        min-height: 250px;
+        resize: vertical;
+        padding: 0;
+        color: #53544e;
+        background:
+          repeating-linear-gradient(to bottom, transparent 0, transparent 32px, rgb(142 139 123 / 9%) 33px);
+        background-position: 0 7px;
+        background-size: 100% 33px;
+        border: 0;
+        outline: 0;
+        font-size: 17px;
+        line-height: 33px;
+      }
+      .body-input::placeholder { color: #b6b5ad; }
+      .body-input:focus { background-image: none; }
+
+      .editor-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 24px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font: 10px system-ui, sans-serif;
+      }
+      .footer-actions { display: flex; align-items: center; gap: 10px; }
+      .text-button, .save-button {
+        min-height: 38px;
+        padding: 0 16px;
+        border-radius: 7px;
+        cursor: pointer;
+        font: 600 11px system-ui, sans-serif;
+        transition: background .15s ease;
+      }
+      .text-button { color: #77786f; background: transparent; border: 1px solid transparent; }
+      .text-button:hover { color: #9b4a40; background: #fbf0ed; }
+      .text-button[hidden] { display: none; }
+      .save-button { min-width: 105px; color: white; background: var(--green); border: 1px solid var(--green); }
+      .save-button:hover { background: var(--green-dark); }
+      .save-button:disabled { opacity: .7; cursor: default; }
+
+      .welcome {
+        max-width: 400px;
+        margin: auto;
+        padding: 36px 20px;
+        text-align: center;
+      }
+      .welcome-icon { margin-bottom: 17px; color: #b5a27c; font-size: 36px; }
+      .welcome h2 { margin: 0 0 9px; font-size: 26px; font-weight: 500; }
+      .welcome p { margin: 0; color: var(--muted); font: 13px/1.7 system-ui, sans-serif; }
+      .toast {
+        position: fixed;
+        right: 24px;
+        bottom: 24px;
+        z-index: 2;
+        max-width: min(360px, calc(100vw - 48px));
+        padding: 12px 16px;
+        color: white;
+        background: #3f5041;
+        border-radius: 8px;
+        box-shadow: 0 8px 26px rgb(0 0 0 / 14%);
+        font: 12px/1.5 system-ui, sans-serif;
+      }
+      .toast[hidden] { display: none; }
+
+      @media (max-width: 720px) {
+        .app {
+          grid-template-columns: 1fr;
+          width: 100%;
+          min-height: 100vh;
+          margin: 0;
+          border: 0;
+          border-radius: 0;
+        }
+        .sidebar { padding: 20px 20px 14px; border-right: 0; border-bottom: 1px solid var(--line); }
+        .brand { margin-bottom: 17px; }
+        .brand-mark { width: 34px; height: 34px; }
+        .new-entry { min-height: 42px; }
+        .entries-heading { margin-top: 18px; }
+        .entry-list { max-height: 175px; }
+        .sidebar-footer { display: none; }
+        .main { min-height: 510px; padding: 24px 24px 20px; }
+        .editor { padding-top: 48px; }
+        .body-input { min-height: 180px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar" aria-label="Journal entries">
+        <a class="brand" href="index.html" aria-label="Daybook home">
+          <div class="brand-mark" aria-hidden="true">✳</div>
+          <div>
+            <h1 class="brand-name">Daybook</h1>
+            <p class="brand-note">a little space for your thoughts</p>
+          </div>
+        </a>
+
+        <button class="new-entry" id="new-entry" type="button"><span aria-hidden="true">＋</span> New entry</button>
+
+        <div class="entries-heading">
+          <span>Your entries</span>
+          <span class="entry-count" id="entry-count">0</span>
+        </div>
+        <label class="search-wrap">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input class="search" id="search" type="search" placeholder="Find an entry..." aria-label="Search entries">
+        </label>
+        <div class="entry-list" id="entry-list" aria-live="polite"></div>
+        <div class="sidebar-footer">
+          <span class="privacy"><span class="privacy-dot"></span>Saved privately on this device</span>
+          <span>Take your time.</span>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="topline">
+          <span class="today-label">YOUR JOURNAL</span>
+          <span class="saved-status" id="saved-status" role="status">Ready when you are</span>
+        </div>
+        <section class="editor" id="editor" aria-label="Journal editor">
+          <input class="date-input" id="entry-date" type="date" aria-label="Entry date">
+          <input class="title-input" id="entry-title" type="text" maxlength="120" placeholder="Give today a title..." aria-label="Entry title">
+          <div class="divider" aria-hidden="true"></div>
+          <textarea class="body-input" id="entry-body" placeholder="What’s on your mind today?" aria-label="Journal entry"></textarea>
+          <div class="editor-footer">
+            <span id="word-count">0 words</span>
+            <div class="footer-actions">
+              <button class="text-button" id="delete-entry" type="button" hidden>Delete</button>
+              <button class="save-button" id="save-entry" type="button">Save entry</button>
+            </div>
+          </div>
+        </section>
+        <section class="welcome" id="welcome" hidden>
+          <div class="welcome-icon" aria-hidden="true">✳</div>
+          <h2>Your pages are waiting</h2>
+          <p>Start with a small moment, a passing thought, or anything you want to remember.</p>
+        </section>
+      </main>
+    </div>
+    <div class="toast" id="toast" role="status" hidden></div>
+
+    <script>
+      (() => {
+        const STORAGE_KEY = "daybook.entries.v1";
+        const list = document.getElementById("entry-list");
+        const count = document.getElementById("entry-count");
+        const search = document.getElementById("search");
+        const editor = document.getElementById("editor");
+        const welcome = document.getElementById("welcome");
+        const dateInput = document.getElementById("entry-date");
+        const titleInput = document.getElementById("entry-title");
+        const bodyInput = document.getElementById("entry-body");
+        const saveButton = document.getElementById("save-entry");
+        const deleteButton = document.getElementById("delete-entry");
+        const wordCount = document.getElementById("word-count");
+        const status = document.getElementById("saved-status");
+        const toast = document.getElementById("toast");
+        let entries = [];
+        let activeId = null;
+        let toastTimer;
+
+        function localDateValue(date = new Date()) {
+          const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+          return local.toISOString().slice(0, 10);
+        }
+
+        function prettyDate(value) {
+          if (!value) return "No date";
+          const date = new Date(`${value}T12:00:00`);
+          return Number.isNaN(date.getTime())
+            ? value
+            : new Intl.DateTimeFormat(undefined, { month: "long", day: "numeric", year: "numeric" }).format(date);
+        }
+
+        function setStatus(message, kind = "") {
+          status.textContent = message;
+          status.className = `saved-status${kind ? ` ${kind}` : ""}`;
+        }
+
+        function notify(message) {
+          toast.textContent = message;
+          toast.hidden = false;
+          window.clearTimeout(toastTimer);
+          toastTimer = window.setTimeout(() => { toast.hidden = true; }, 2800);
+        }
+
+        function persist() {
+          try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+            setStatus("Saved on this device");
+            return true;
+          } catch (error) {
+            console.error("Could not save journal entries:", error);
+            setStatus("Could not save", "error");
+            notify("Your entry could not be saved in this browser. Check available storage and try again.");
+            return false;
+          }
+        }
+
+        function loadEntries() {
+          try {
+            const stored = window.localStorage.getItem(STORAGE_KEY);
+            if (!stored) return [];
+            const parsed = JSON.parse(stored);
+            if (!Array.isArray(parsed)) throw new Error("Stored journal data is not a list.");
+            return parsed.filter((entry) =>
+              entry && typeof entry.id === "string" &&
+              typeof entry.title === "string" && typeof entry.body === "string" &&
+              typeof entry.date === "string"
+            );
+          } catch (error) {
+            console.error("Could not read journal entries:", error);
+            setStatus("Could not load entries", "error");
+            notify("Journal entries could not be loaded from this browser.");
+            return [];
+          }
+        }
+
+        function renderList() {
+          const term = search.value.trim().toLocaleLowerCase();
+          const visible = entries
+            .filter((entry) => `${entry.title} ${entry.body} ${entry.date}`.toLocaleLowerCase().includes(term))
+            .sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt.localeCompare(a.updatedAt));
+          count.textContent = String(entries.length);
+          list.replaceChildren();
+
+          if (visible.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "list-empty";
+            empty.textContent = entries.length === 0
+              ? "Your first entry will feel right at home here."
+              : "No entries match your search.";
+            list.append(empty);
+            return;
+          }
+
+          for (const entry of visible) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = `entry-item${entry.id === activeId ? " active" : ""}`;
+            button.setAttribute("aria-current", entry.id === activeId ? "true" : "false");
+            const entryTitle = document.createElement("span");
+            entryTitle.className = "entry-item-title";
+            entryTitle.textContent = entry.title;
+            const entryDate = document.createElement("span");
+            entryDate.className = "entry-item-date";
+            entryDate.textContent = prettyDate(entry.date);
+            button.append(entryTitle, entryDate);
+            button.addEventListener("click", () => openEntry(entry.id));
+            list.append(button);
+          }
+        }
+
+        function updateWordCount() {
+          const words = bodyInput.value.trim().match(/\S+/g);
+          const total = words ? words.length : 0;
+          wordCount.textContent = `${total} ${total === 1 ? "word" : "words"}`;
+        }
+
+        function hasUnsavedChanges() {
+          const current = entries.find((entry) => entry.id === activeId);
+          if (current) {
+            return titleInput.value !== current.title ||
+              dateInput.value !== current.date ||
+              bodyInput.value !== current.body;
+          }
+          return titleInput.value.trim() !== "" ||
+            bodyInput.value !== "" ||
+            (dateInput.value !== "" && dateInput.value !== localDateValue());
+        }
+
+        function clearEditor() {
+          if (hasUnsavedChanges() && !window.confirm("Discard your unsaved changes?")) return;
+          activeId = null;
+          dateInput.value = localDateValue();
+          titleInput.value = "";
+          bodyInput.value = "";
+          deleteButton.hidden = true;
+          saveButton.textContent = "Save entry";
+          updateWordCount();
+          setStatus("New entry");
+          renderList();
+          titleInput.focus();
+        }
+
+        function openEntry(id) {
+          const entry = entries.find((item) => item.id === id);
+          if (!entry) return;
+          if (id !== activeId && hasUnsavedChanges() && !window.confirm("Discard your unsaved changes?")) return;
+          activeId = id;
+          dateInput.value = entry.date;
+          titleInput.value = entry.title;
+          bodyInput.value = entry.body;
+          deleteButton.hidden = false;
+          saveButton.textContent = "Save changes";
+          updateWordCount();
+          setStatus("Saved on this device");
+          renderList();
+          titleInput.focus();
+        }
+
+        function saveEntry() {
+          const title = titleInput.value.trim();
+          const date = dateInput.value;
+          if (!title) {
+            setStatus("Add a title to save", "unsaved");
+            titleInput.focus();
+            return;
+          }
+          if (!date) {
+            setStatus("Choose a date to save", "unsaved");
+            dateInput.focus();
+            return;
+          }
+
+          const now = new Date().toISOString();
+          if (activeId) {
+            const current = entries.find((entry) => entry.id === activeId);
+            if (!current) {
+              activeId = null;
+              saveEntry();
+              return;
+            }
+            current.title = title;
+            current.date = date;
+            current.body = bodyInput.value;
+            current.updatedAt = now;
+          } else {
+            activeId = typeof crypto !== "undefined" && crypto.randomUUID
+              ? crypto.randomUUID()
+              : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+            entries.push({
+              id: activeId,
+              title,
+              date,
+              body: bodyInput.value,
+              updatedAt: now
+            });
+          }
+
+          if (!persist()) return;
+          deleteButton.hidden = false;
+          saveButton.textContent = "Save changes";
+          renderList();
+          notify("Entry saved. You can come back to it anytime.");
+        }
+
+        function deleteEntry() {
+          const entry = entries.find((item) => item.id === activeId);
+          if (!entry) return;
+          if (!window.confirm(`Delete “${entry.title}”? This cannot be undone.`)) return;
+          const previous = entries;
+          entries = entries.filter((item) => item.id !== activeId);
+          if (!persist()) {
+            entries = previous;
+            return;
+          }
+          clearEditor();
+          notify("Entry deleted.");
+        }
+
+        document.getElementById("new-entry").addEventListener("click", clearEditor);
+        saveButton.addEventListener("click", saveEntry);
+        deleteButton.addEventListener("click", deleteEntry);
+        search.addEventListener("input", renderList);
+        bodyInput.addEventListener("input", updateWordCount);
+        titleInput.addEventListener("input", () => setStatus("Unsaved changes", "unsaved"));
+        dateInput.addEventListener("input", () => setStatus("Unsaved changes", "unsaved"));
+        bodyInput.addEventListener("input", () => setStatus("Unsaved changes", "unsaved"));
+        document.addEventListener("keydown", (event) => {
+          if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+            event.preventDefault();
+            saveEntry();
+          }
+        });
+
+        entries = loadEntries();
+        renderList();
+        if (entries.length > 0) openEntry([...entries].sort((a, b) => b.date.localeCompare(a.date))[0].id);
+        else clearEditor();
+      })();
+    </script>
+  </body>
+</html>
